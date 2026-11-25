@@ -483,4 +483,74 @@ function buildGrid() {
   document.getElementById('visible-count').textContent = companies.length + ' shown';
 }
 
-buildGrid();
+function companyNameFromUrl(url) {
+  const names = {
+    'abacusinsights.com': 'Abacus Insights',
+    'anrok.com': 'Anrok',
+    'apollo.io': 'Apollo',
+    'appfire.com': 'Appfire',
+    'bookingsync.com': 'BookingSync',
+    'breezechms.com': 'Breeze Church',
+    'countly.com': 'Countly',
+    'dailykos.com': 'Daily Kos',
+    'elevar.com': 'Elevar',
+    'getelevar.com': 'Elevar',
+    'netdata.cloud': 'Netdata',
+    'octopus.com': 'Octopus Deploy',
+    'platform.sh': 'Platform.sh',
+    'rhoimpact.com': 'Rho AI',
+    'saharalabs.ai': 'Sahara AI',
+    'socket.dev': 'Socket',
+    'strongdm.com': 'StrongDM',
+    'talkjs.com': 'TalkJS'
+  };
+  const host = new URL(url).hostname.replace(/^www\./, '');
+  if (names[host]) return names[host];
+  if (host === 'linkedin.com') return 'Countly';
+  if (host === 'angel.co') {
+    if (url.includes('bulb-software')) return 'Bulb';
+    if (url.includes('hippo-education')) return 'Hippo Education';
+    if (url.includes('reedsy')) return 'Reedsy';
+  }
+  if (host === 'jobs.ashbyhq.com') return 'Clipboard Health';
+  if (host === 'jobs.lever.co') return 'Playco';
+  if (host === 'jobs.breezy.hr') return 'Breezy HR';
+  if (host.endsWith('.greenhouse.io') || host.endsWith('.eu.greenhouse.io')) {
+    return host.includes('enigmaio') ? 'Enigma' : 'Eon';
+  }
+  if (host.includes('notion')) return url.includes('CartKit') ? 'CartKit' : 'Graphy';
+  const label = host.split('.')[0].replace(/[-_]/g, ' ');
+  return label.replace(/\b\w/g, char => char.toUpperCase());
+}
+
+async function addRemotiveCompanies() {
+  try {
+    const response = await fetch('./150+ Remote Startups Hiring in April 2026 - by Remotive - Google Sheets.txt');
+    if (!response.ok) throw new Error('Could not load the Remotive source file');
+    const text = await response.text();
+    const urls = [...text.matchAll(/https?:\/\/[^\s]+/gi)].map(match => match[0].replace(/[),.;]+$/, ''));
+    const existingUrls = new Set(companies.map(company => company.url));
+
+    [...new Set(urls)].forEach(url => {
+      if (
+        existingUrls.has(url) ||
+        url === 'https://remotive.com/' ||
+        url.includes('remotive.com/job/post/new') ||
+        url.includes('remotive.com/hire')
+      ) return;
+
+      companies.push({
+        name: companyNameFromUrl(url),
+        url,
+        note: 'Remote startup / company career page',
+        tags: ['new', 'startup', 'remote']
+      });
+    });
+  } catch (error) {
+    console.warn(error);
+  } finally {
+    buildGrid();
+  }
+}
+
+addRemotiveCompanies();
